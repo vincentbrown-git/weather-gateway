@@ -1,0 +1,30 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: redis-server --requirepass devpassword
+
+  upstream-mock:
+    build: ./upstream-mock
+    environment:
+      UPSTREAM_LATENCY_MS: "100"
+      UPSTREAM_FAILURE_RATE: "0.0"
+
+  backend:
+    build: ./backend
+    environment:
+      UPSTREAM_URL: http://upstream-mock:9000
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: devpassword
+      CACHE_TTL: "60"
+      APP_VERSION: "1.0.0"
+    depends_on:
+      - redis
+      - upstream-mock
+
+  nginx:
+    build: ./nginx
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
